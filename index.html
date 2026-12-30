@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171717"><title>RATO IA</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Arial;background:#171717;color:#eee}*{box-sizing:border-box}body{margin:0}
+.app{display:flex;min-height:100vh}.side{width:250px;background:#202020;padding:18px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #333}
+.brand{font-size:20px;font-weight:700}.muted{font-size:12px;color:#999}button,textarea,input{font:inherit}
+button{cursor:pointer}.new,.secondary,.topbtn{padding:10px;border:1px solid #484848;border-radius:9px;background:#333;color:#eee}
+.sidefoot{margin-top:auto;background:#292929;padding:12px;border-radius:9px;color:#aaa;font-size:12px;line-height:1.5}
+main{height:100vh;min-width:0;flex:1;display:flex;flex-direction:column}header{height:58px;padding:0 18px;border-bottom:1px solid #333;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat{flex:1;overflow:auto;padding:25px max(14px,calc((100% - 760px)/2))}.welcome{text-align:center;margin:14vh auto 0;max-width:550px;color:#aaa}.welcome h1{color:#eee;font-size:26px}
+.msg{max-width:760px;margin:0 auto 20px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.user{background:#292929;padding:13px 16px;border-radius:12px}.who{font-size:11px;color:#999;margin-bottom:6px}
+.composer{width:min(800px,calc(100% - 26px));margin:0 auto 16px;padding:10px;border:1px solid #484848;background:#252525;border-radius:14px;display:grid;grid-template-columns:1fr auto;gap:8px}
+textarea{min-height:54px;resize:vertical;background:transparent;border:0;outline:0;color:white;padding:8px}.send,.primary{background:#eee;color:#111;border:0;border-radius:8px;padding:10px 15px;font-weight:700}.hint{grid-column:1/-1;color:#888;font-size:10px}
+.modal{display:none;position:fixed;inset:0;background:#000a;align-items:center;justify-content:center;padding:15px}.panel{width:min(520px,100%);max-height:90vh;overflow:auto;background:#252525;border:1px solid #484848;border-radius:14px;padding:18px}
+.field{display:grid;gap:5px;margin:13px 0}.field label{font-size:12px;color:#bbb}.field input{padding:11px;border:1px solid #555;border-radius:8px;background:#171717;color:white;width:100%}
+.warn{background:#3a2d1e;border:1px solid #76532b;padding:10px;border-radius:8px;font-size:12px;line-height:1.5;color:#f3c78d}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+@media(max-width:650px){.side{display:none}header{padding:0 12px}.chat{padding:18px 12px}.welcome h1{font-size:23px}}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">🐀 RATO IA<div class="muted">Seu assistente de IA</div></div><button class="new" id="new">＋ Nova conversa</button><div class="sidefoot">Conectado somente ao FreeLLMAPI. O modelo configurado no roteador será usado para responder.</div></aside>
+<main><header><b>🐀 RATO IA</b><div><span class="muted" id="status">Configure a API</span>　<button class="topbtn" id="settings">⚙ Configurações</button></div></header>
+<section class="chat" id="chat"><div class="welcome"><div style="font-size:46px">🐀</div><h1>Como posso ajudar?</h1><p>Converse com o RATO IA usando o FreeLLMAPI.</p><p class="muted">Configure o endereço e a chave da API para começar.</p></div></section>
+<form class="composer" id="form"><textarea id="prompt" placeholder="Envie uma mensagem ao RATO IA…" required></textarea><button class="send" id="send">Enviar ↑</button><div class="hint">Não envie senhas ou dados confidenciais.</div></form></main></div>
+<div class="modal" id="modal"><div class="panel"><h2>Configurar FreeLLMAPI</h2><p class="muted">Informe os dados do servidor FreeLLMAPI em execução.</p>
+<div class="warn"><b>Atenção:</b> esta página é apenas a interface. O servidor precisa estar ligado e aceitar conexões do navegador. Se estiver em outro aparelho, localhost não será o endereço correto. Não use em aparelho compartilhado.</div>
+<div class="field"><label for="apiUrl">Endereço da API</label><input id="apiUrl" value="http://localhost:3001/v1"></div>
+<div class="field"><label for="apiKey">Chave da API</label><input id="apiKey" type="password" placeholder="Sua chave FreeLLMAPI"></div>
+<div class="field"><label for="apiModel">Modelo</label><input id="apiModel" value="auto" placeholder="auto ou ID do modelo"></div>
+<div class="actions"><button class="secondary" type="button" id="cancel">Cancelar</button><button class="primary" type="button" id="save">Salvar</button></div>
+</div></div>
+<script>
+const $=s=>document.querySelector(s), fields=['apiUrl','apiKey','apiModel'];
+const defaults={apiUrl:'http://localhost:3001/v1',apiModel:'auto'};
+function get(k){return localStorage.getItem('rato_'+k)||''}
+function load(){fields.forEach(k=>$('#'+k).value=get(k)||defaults[k]||'');status()}
+function status(){$('#status').textContent=get('apiKey')?'FreeLLMAPI configurada':'Configure a API'}
+function openSettings(){$('#modal').style.display='flex'}
+function closeSettings(){$('#modal').style.display='none'}
+$('#settings').onclick=openSettings;$('#cancel').onclick=closeSettings;
+$('#save').onclick=()=>{fields.forEach(k=>localStorage.setItem('rato_'+k,$('#'+k).value.trim()));status();closeSettings()};
+function add(role,text){const w=$('#chat').querySelector('.welcome');if(w)w.remove();const d=document.createElement('div');d.className='msg '+(role==='user'?'user':'');const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'Você':'RATO IA';const body=document.createElement('div');body.textContent=text;d.append(who,body);$('#chat').append(d);$('#chat').scrollTop=$('#chat').scrollHeight}
+let history=[];
+async function ask(messages){const base=(get('apiUrl')||defaults.apiUrl).replace(/\/+$/,'');const headers={'content-type':'application/json'};if(get('apiKey'))headers.authorization='Bearer '+get('apiKey');const res=await fetch(base+'/chat/completions',{method:'POST',headers,body:JSON.stringify({model:get('apiModel')||'auto',messages,max_tokens:1400})});let data={};try{data=await res.json()}catch{}if(!res.ok)throw Error(data.error?.message||data.message||'HTTP '+res.status);const answer=data.choices?.[0]?.message?.content;if(typeof answer!=='string'||!answer.trim())throw Error('Resposta vazia do FreeLLMAPI.');return answer}
+$('#form').onsubmit=async e=>{e.preventDefault();const value=$('#prompt').value.trim();if(!value)return;if(!get('apiKey')){openSettings();alert('Configure a chave FreeLLMAPI antes de enviar.');return}history.push({role:'user',content:value});add('user',value);$('#prompt').value='';$('#send').disabled=true;$('#send').textContent='…';const wait=document.createElement('div');wait.className='msg';wait.textContent='Consultando FreeLLMAPI…';$('#chat').append(wait);try{const answer=await ask(history);wait.remove();history.push({role:'assistant',content:answer});add('assistant',answer)}catch(err){wait.remove();history.pop();add('assistant','Não foi possível obter resposta do FreeLLMAPI.\n'+err.message)}$('#send').disabled=false;$('#send').textContent='Enviar ↑'};
+$('#new').onclick=()=>{history=[];$('#chat').innerHTML='<div class="welcome"><div style="font-size:46px">🐀</div><h1>Como posso ajudar?</h1><p>Converse com o RATO IA usando o FreeLLMAPI.</p></div>'};
+load();
+</script></body></html>
