@@ -2,7 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#171717"><title>RATO IA</title>
+<meta name="theme-color" content="#171717">
+<meta name="description" content="RATO IA — converse com diferentes modelos de inteligência artificial.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RATO IA">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>RATO IA</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,Arial;background:#171717;color:#eee}*{box-sizing:border-box}body{margin:0}
 .app{display:flex;min-height:100vh}.side{width:250px;background:#202020;padding:18px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #333}
@@ -21,7 +29,7 @@ textarea{min-height:54px;resize:vertical;background:transparent;border:0;outline
 </style></head>
 <body><div class="app">
 <aside class="side"><div class="brand">🐀 RATO IA<div class="muted">Seu assistente de IA</div></div><button class="new" id="new">＋ Nova conversa</button><div class="sidefoot">Conectado somente ao FreeLLMAPI. O modelo configurado no roteador será usado para responder.</div></aside>
-<main><header><b>🐀 RATO IA</b><div><span class="muted" id="status">Configure a API</span>　<button class="topbtn" id="settings">⚙ Configurações</button></div></header>
+<main><header><b>🐀 RATO IA</b><div><span class="muted" id="status">Configure a API</span>　<button class="topbtn" id="install" hidden>＋ Instalar</button> <button class="topbtn" id="settings">⚙ Configurações</button></div></header>
 <section class="chat" id="chat"><div class="welcome"><div style="font-size:46px">🐀</div><h1>Como posso ajudar?</h1><p>Converse com o RATO IA usando o FreeLLMAPI.</p><p class="muted">Configure o endereço e a chave da API para começar.</p></div></section>
 <form class="composer" id="form"><textarea id="prompt" placeholder="Envie uma mensagem ao RATO IA…" required></textarea><button class="send" id="send">Enviar ↑</button><div class="hint">Não envie senhas ou dados confidenciais.</div></form></main></div>
 <div class="modal" id="modal"><div class="panel"><h2>Configurar FreeLLMAPI</h2><p class="muted">Informe os dados do servidor FreeLLMAPI em execução.</p>
@@ -47,4 +55,10 @@ async function ask(messages){const base=(get('apiUrl')||defaults.apiUrl).replace
 $('#form').onsubmit=async e=>{e.preventDefault();const value=$('#prompt').value.trim();if(!value)return;if(!get('apiKey')){openSettings();alert('Configure a chave FreeLLMAPI antes de enviar.');return}history.push({role:'user',content:value});add('user',value);$('#prompt').value='';$('#send').disabled=true;$('#send').textContent='…';const wait=document.createElement('div');wait.className='msg';wait.textContent='Consultando FreeLLMAPI…';$('#chat').append(wait);try{const answer=await ask(history);wait.remove();history.push({role:'assistant',content:answer});add('assistant',answer)}catch(err){wait.remove();history.pop();add('assistant','Não foi possível obter resposta do FreeLLMAPI.\n'+err.message)}$('#send').disabled=false;$('#send').textContent='Enviar ↑'};
 $('#new').onclick=()=>{history=[];$('#chat').innerHTML='<div class="welcome"><div style="font-size:46px">🐀</div><h1>Como posso ajudar?</h1><p>Converse com o RATO IA usando o FreeLLMAPI.</p></div>'};
 load();
+let installPrompt=null;
+const installButton=$('#install');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installButton.hidden=false});
+installButton.addEventListener('click',async()=>{if(!installPrompt){alert('No Chrome, abra o menu ⋮ e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true});
+window.addEventListener('appinstalled',()=>{installButton.hidden=true});
+if('serviceWorker' in navigator && location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Falha ao registrar PWA:',err)))}
 </script></body></html>
